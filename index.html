@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mackerel — Procedural 3D Rigged &amp; Animated Cat</title>
+  <meta name="description" content="Fully rigged and animated 3D ginger mackerel tabby cat built 100% procedurally from scratch in Blender 5.2 with zero pre-existing assets." />
+  <style>
+    :root {
+      --bg-0: #0a0d12;
+      --bg-1: #161b24;
+      --glass: rgba(16, 20, 28, 0.72);
+      --glass-hover: rgba(28, 34, 46, 0.85);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(242, 165, 92, 0.55);
+      --accent: #f0a156;
+      --accent-soft: rgba(240, 161, 86, 0.18);
+      --text: #eef1f5;
+      --muted: #98a2b3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d2330 0%, #0e1219 56%, #080a0f 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Header badge */
+    .hud-title {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      z-index: 10;
+      pointer-events: none;
+      max-width: min(380px, 68vw);
+    }
+
+    .hud-title h1 {
+      font-size: clamp(19px, 2.5vw, 26px);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-title p {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .spec-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(18, 23, 32, 0.72);
+      border: 1px solid var(--border);
+      color: #d6dce5;
+      backdrop-filter: blur(10px);
+    }
+
+    /* Top-right quick actions */
+    .hud-top-right {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 12;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      appearance: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 560;
+      color: var(--text);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(14px);
+      text-decoration: none;
+      transition: background 0.16s, border-color 0.16s, transform 0.12s;
+    }
+
+    .icon-btn:hover { background: var(--glass-hover); border-color: rgba(255,255,255,0.22); }
+    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn.active { background: var(--accent-soft); border-color: var(--border-strong); color: #ffd4a6; }
+
+    /* Bottom control dock */
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: min(860px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .pill {
+      appearance: none;
+      cursor: pointer;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 560;
+      color: #d8dfe8;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+
+    .pill:hover { background: rgba(255, 255, 255, 0.11); }
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: #ffdfb8;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      appearance: none;
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(240, 161, 86, 0.2);
+      border: 1px solid var(--border-strong);
+      color: #ffdfb8;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(240, 161, 86, 0.22);
+    }
+
+    #scrub { flex: 1; min-width: 90px; }
+    #speed { width: 72px; }
+
+    .mono {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 58px;
+      text-align: right;
+    }
+
+    /* Cycles Renders Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 8, 12, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(1040px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #12161f;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { font-size: 17px; font-weight: 600; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+
+    .gallery-card {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .gallery-card img,
+    .gallery-card video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16/10;
+      object-fit: cover;
+      background: #090b10;
+    }
+
+    .gallery-card .cap {
+      padding: 8px 11px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Loading overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0c0f15;
+      gap: 14px;
+      transition: opacity 0.35s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid rgba(255,255,255,0.12);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader-text { font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 680px) {
+      .spec-row { display: none; }
+      .dock { padding: 10px; gap: 8px; bottom: 10px; }
+      .pill { padding: 5px 8px; font-size: 11px; }
+      .hud-top-right .label-desktop { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text">Loading rigged 3D cat…</div>
+  </div>
+
+  <div id="viewport"></div>
+
+  <header class="hud-title">
+    <h1>Mackerel — Rigged 3D Cat</h1>
+    <p>Sculpted, UV-mapped, textured, rigged &amp; animated from scratch · zero pre-existing assets</p>
+    <div class="spec-row">
+      <span class="chip">43 Bones</span>
+      <span class="chip">22k Verts</span>
+      <span class="chip">2K PBR</span>
+      <span class="chip">6 Clips + Blink Morphs</span>
+    </div>
+  </header>
+
+  <nav class="hud-top-right">
+    <button class="icon-btn" id="btn-gallery" title="Cycles renders &amp; showcase videos">
+      <span>Renders</span>
+    </button>
+    <a class="icon-btn" href="./assets/ginger_tabby_cat.glb" download="ginger_tabby_cat.glb" title="Download rigged GLB">
+      <span>.GLB</span>
+    </a>
+    <button class="icon-btn" id="btn-rotate" title="Toggle turntable auto-rotate">
+      <span>↻</span><span class="label-desktop">Orbit</span>
+    </button>
+  </nav>
+
+  <section class="dock" aria-label="Animation and inspection controls">
+    <div class="dock-row">
+      <div class="group" id="anim-buttons">
+        <span class="seg-label">Clip</span>
+      </div>
+      <div class="group" id="mode-buttons">
+        <span class="seg-label">View</span>
+        <button class="pill active" data-mode="pbr">PBR</button>
+        <button class="pill" data-mode="clay">Clay</button>
+        <button class="pill" data-mode="wire">Wire</button>
+        <button class="pill" id="btn-bones">Bones</button>
+      </div>
+    </div>
+
+    <div class="timeline-row">
+      <button class="play-btn" id="btn-play" title="Play / Pause">⏸</button>
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Timeline scrub" />
+      <span class="mono" id="time-readout">0.00 / 4.00</span>
+      <span class="seg-label" style="margin:0 0 0 4px;">Speed</span>
+      <input type="range" id="speed" min="0.2" max="2.0" step="0.05" value="1.0" aria-label="Playback speed" />
+      <span class="mono" style="min-width:34px;" id="speed-readout">1.00×</span>
+    </div>
+
+    <div class="dock-row">
+      <div class="group" id="cam-buttons">
+        <span class="seg-label">Camera</span>
+        <button class="pill active" data-cam="hero">Hero 3/4</button>
+        <button class="pill" data-cam="face">Face</button>
+        <button class="pill" data-cam="side">Side</button>
+        <button class="pill" data-cam="rear">Rear</button>
+        <button class="pill" data-cam="paws">Paws</button>
+        <button class="pill" data-cam="top">Top</button>
+      </div>
+      <span style="font-size:11px;color:var(--muted);">Drag to orbit · Scroll / pinch to zoom</span>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="gallery-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Cycles OptiX Studio Renders &amp; Reels</h2>
+        <button class="icon-btn" id="btn-close-gallery">Close</button>
+      </div>
+      <div class="gallery-grid">
+        <div class="gallery-card">
+          <video controls loop playsinline muted preload="metadata" poster="./media/hero_studio_3quarter.png">
+            <source src="./media/cat_showcase.mp4" type="video/mp4" />
+          </video>
+          <div class="cap">All 6 animations — Cycles OptiX showcase reel</div>
+        </div>
+        <div class="gallery-card">
+          <video controls loop playsinline muted preload="metadata" poster="./media/hero_studio_3quarter.png">
+            <source src="./media/cat_turntable.mp4" type="video/mp4" />
+          </video>
+          <div class="cap">360° turntable with live idle breathing, blinks &amp; tail wave</div>
+        </div>
+        <div class="gallery-card">
+          <img src="./media/hero_studio_3quarter.png" alt="Hero three-quarter Cycles render" loading="lazy" />
+          <div class="cap">Studio hero 3/4 shot (Cycles OptiX, 96 spp)</div>
+        </div>
+        <div class="gallery-card">
+          <img src="./media/hero_face_portrait.png" alt="Macro face portrait render" loading="lazy" />
+          <div class="cap">Portrait close-up — radial emerald-amber slit eyes &amp; whiskers</div>
+        </div>
+        <div class="gallery-card">
+          <img src="./media/hero_stretch_bow.png" alt="Classic bow stretch animation render" loading="lazy" />
+          <div class="cap">Bow stretch pose — grounded IK &amp; shoulder/flank skinning</div>
+        </div>
+        <div class="gallery-card">
+          <img src="./media/hero_pounce_leap.png" alt="Mid-air pounce leap animation render" loading="lazy" />
+          <div class="cap">Mid-air spring pounce — spine extension &amp; counter-balance tail</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const CLIP_LABELS = {
+      idle: 'Idle',
+      walk: 'Walk',
+      trot: 'Trot',
+      gallop: 'Gallop',
+      pounce: 'Pounce',
+      stretch: 'Stretch',
+    };
+    const CLIP_ORDER = ['idle', 'walk', 'trot', 'gallop', 'pounce', 'stretch'];
+
+    const CAM_PRESETS = {
+      hero: { pos: [0.80, 0.36, 0.90], target: [0.0, 0.22, -0.02] },
+      face: { pos: [0.16, 0.33, 0.56], target: [0.0, 0.31, 0.27] },
+      side: { pos: [1.18, 0.26, -0.02], target: [0.0, 0.23, -0.04] },
+      rear: { pos: [-0.62, 0.38, -0.92], target: [0.0, 0.24, -0.05] },
+      paws: { pos: [0.38, 0.11, 0.42], target: [0.0, 0.05, 0.06] },
+      top:  { pos: [0.02, 1.28, 0.12], target: [0.0, 0.20, -0.02] },
+    };
+
+    const container = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.52;
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.02, 20);
+    camera.position.set(...CAM_PRESETS.hero.pos);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.22;
+    controls.maxDistance = 3.2;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.target.set(...CAM_PRESETS.hero.target);
+    controls.autoRotateSpeed = 1.6;
+    controls.update();
+
+    // Soft studio lighting matching Cycles lookdev
+    const keyLight = new THREE.DirectionalLight(0xffe9cf, 2.35);
+    keyLight.position.set(1.4, 2.0, 1.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.4;
+    keyLight.shadow.camera.far = 6.0;
+    const d = 0.85;
+    keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.radius = 3;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbcd8ff, 0.85);
+    fillLight.position.set(-1.6, 1.1, 0.8);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffdfb0, 1.45);
+    rimLight.position.set(-0.7, 1.5, -1.6);
+    scene.add(rimLight);
+
+    const hemi = new THREE.HemisphereLight(0xcdd8f0, 0x222630, 0.48);
+    scene.add(hemi);
+
+    // Subtle studio floor with contact shadow + faint polar grid ring
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(4.5, 64),
+      new THREE.MeshStandardMaterial({ color: 0x151922, roughness: 0.58, metalness: 0.08 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(3.2, 16, 0x2c3445, 0x1d2330);
+    grid.position.y = 0.0005;
+    grid.material.opacity = 0.35;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // State
+    let mixer = null;
+    let activeAction = null;
+    let activeClip = null;
+    const actions = {};
+    const origMats = new Map();
+    const bodyMeshes = [];
+    let skeletonHelper = null;
+    let wireOverlayMeshes = [];
+    let isPlaying = true;
+    let speed = 1.0;
+    let isScrubbing = false;
+    let camLerp = null;
+
+    const clayMat = new THREE.MeshStandardMaterial({ color: 0xc2b8ab, roughness: 0.62, metalness: 0.02 });
+    const clayEyeMat = new THREE.MeshStandardMaterial({ color: 0x3b4844, roughness: 0.18, metalness: 0.05 });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0xf0a156, wireframe: true });
+
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      './assets/ginger_tabby_cat.glb',
+      (gltf) => {
+        const root = gltf.scene;
+        root.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = !obj.name.startsWith('cornea_') && obj.name !== 'cat_whiskers';
+            obj.receiveShadow = true;
+            origMats.set(obj, obj.material);
+            bodyMeshes.push(obj);
+
+            if (obj.material && obj.material.name === 'Mat_CatCornea') {
+              const cornea = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.22,
+                roughness: 0.02,
+                metalness: 0.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                ior: 1.4,
+                depthWrite: false,
+              });
+              obj.material = cornea;
+              origMats.set(obj, cornea);
+            }
+          }
+        });
+        scene.add(root);
+
+        // Clean Skeleton X-Ray Helper
+        skeletonHelper = new THREE.SkeletonHelper(root);
+        skeletonHelper.material.depthTest = false;
+        skeletonHelper.material.transparent = true;
+        skeletonHelper.material.opacity = 0.85;
+        skeletonHelper.visible = false;
+        scene.add(skeletonHelper);
+
+        // Animations
+        mixer = new THREE.AnimationMixer(root);
+        const clipMap = new Map();
+        for (const c of gltf.animations) {
+          clipMap.set(c.name, c);
+        }
+
+        const animBtnWrap = document.getElementById('anim-buttons');
+        const ordered = CLIP_ORDER.filter((n) => clipMap.has(n));
+        for (const c of gltf.animations) {
+          if (!ordered.includes(c.name)) ordered.push(c.name);
+        }
+
+        ordered.forEach((name, i) => {
+          const clip = clipMap.get(name);
+          const action = mixer.clipAction(clip);
+          actions[name] = { action, clip };
+
+          const btn = document.createElement('button');
+          btn.className = 'pill' + (i === 0 ? ' active' : '');
+          btn.textContent = CLIP_LABELS[name] || name;
+          btn.dataset.clip = name;
+          btn.addEventListener('click', () => playClip(name));
+          animBtnWrap.appendChild(btn);
+        });
+
+        if (ordered.length > 0) playClip(ordered[0], true);
+
+        loaderEl.classList.add('hidden');
+        setTimeout(() => loaderEl.remove(), 400);
+      },
+      (evt) => {
+        if (evt.total) {
+          loaderText.textContent = `Loading rigged 3D cat… ${Math.round((evt.loaded / evt.total) * 100)}%`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loaderText.textContent = 'Failed to load ginger_tabby_cat.glb';
+      }
+    );
+
+    function playClip(name, instant = false) {
+      const entry = actions[name];
+      if (!entry) return;
+      document.querySelectorAll('#anim-buttons .pill').forEach((b) => {
+        b.classList.toggle('active', b.dataset.clip === name);
+      });
+      if (activeAction && activeAction !== entry.action) {
+        if (instant) activeAction.stop();
+        else activeAction.fadeOut(0.28);
+      }
+      entry.action.reset().setEffectiveWeight(1.0);
+      if (instant) entry.action.play();
+      else entry.action.fadeIn(0.28).play();
+      activeAction = entry.action;
+      activeClip = entry.clip;
+    }
+
+    function setViewMode(mode) {
+      document.querySelectorAll('#mode-buttons [data-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      bodyMeshes.forEach((m) => {
+        if (mode === 'pbr') {
+          m.material = origMats.get(m);
+          m.material.wireframe = false;
+          m.visible = true;
+        } else if (mode === 'clay') {
+          if (m.name.startsWith('cornea_')) { m.visible = false; return; }
+          m.visible = true;
+          m.material = m.name.startsWith('eye_') ? clayEyeMat : clayMat;
+        } else if (mode === 'wire') {
+          if (m.name.startsWith('cornea_')) { m.visible = false; return; }
+          m.visible = true;
+          m.material = (m.name === 'cat_body') ? wireMat : clayMat;
+        }
+      });
+    }
+
+    // Bind UI
+    document.querySelectorAll('#mode-buttons [data-mode]').forEach((b) => {
+      b.addEventListener('click', () => setViewMode(b.dataset.mode));
+    });
+
+    const btnBones = document.getElementById('btn-bones');
+    btnBones.addEventListener('click', () => {
+      if (!skeletonHelper) return;
+      skeletonHelper.visible = !skeletonHelper.visible;
+      btnBones.classList.toggle('active', skeletonHelper.visible);
+    });
+
+    const btnRotate = document.getElementById('btn-rotate');
+    btnRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnRotate.classList.toggle('active', controls.autoRotate);
+    });
+
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? '⏸' : '▶';
+    });
+
+    const scrub = document.getElementById('scrub');
+    const timeReadout = document.getElementById('time-readout');
+    scrub.addEventListener('pointerdown', () => { isScrubbing = true; });
+    window.addEventListener('pointerup', () => { isScrubbing = false; });
+    scrub.addEventListener('input', () => {
+      if (!activeAction || !activeClip) return;
+      activeAction.time = parseFloat(scrub.value) * activeClip.duration;
+      mixer.update(0);
+    });
+
+    const speedInput = document.getElementById('speed');
+    const speedOut = document.getElementById('speed-readout');
+    speedInput.addEventListener('input', () => {
+      speed = parseFloat(speedInput.value);
+      speedOut.textContent = speed.toFixed(2) + '×';
+    });
+
+    document.querySelectorAll('#cam-buttons .pill').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = CAM_PRESETS[b.dataset.cam];
+        if (!p) return;
+        document.querySelectorAll('#cam-buttons .pill').forEach((x) => x.classList.toggle('active', x === b));
+        camLerp = {
+          pos: new THREE.Vector3(...p.pos),
+          target: new THREE.Vector3(...p.target),
+        };
+        controls.autoRotate = false;
+        btnRotate.classList.remove('active');
+      });
+    });
+
+    controls.addEventListener('start', () => { camLerp = null; });
+
+    // Renders modal
+    const modal = document.getElementById('gallery-modal');
+    document.getElementById('btn-gallery').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('btn-close-gallery').addEventListener('click', () => {
+      modal.classList.remove('open');
+      modal.querySelectorAll('video').forEach((v) => v.pause());
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('open');
+        modal.querySelectorAll('video').forEach((v) => v.pause());
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (mixer) {
+        if (isPlaying && !isScrubbing) {
+          mixer.update(dt * speed);
+        }
+        if (activeAction && activeClip) {
+          const t = activeAction.time % activeClip.duration;
+          if (!isScrubbing) scrub.value = (t / activeClip.duration).toFixed(4);
+          timeReadout.textContent = `${t.toFixed(2)} / ${activeClip.duration.toFixed(2)}`;
+        }
+      }
+
+      if (camLerp) {
+        camera.position.lerp(camLerp.pos, 0.08);
+        controls.target.lerp(camLerp.target, 0.08);
+        if (camera.position.distanceTo(camLerp.pos) < 0.004 && controls.target.distanceTo(camLerp.target) < 0.004) {
+          camLerp = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
